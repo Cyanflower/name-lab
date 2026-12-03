@@ -36,3 +36,7 @@ cd ~/Services/name-lab && ~/.bun/bin/bun test
 # systemd 用户服务
 systemctl --user status name-lab.service
 ```
+
+## 开源许可
+
+本项目源码基于 [Apache License 2.0](./LICENSE) 开源许可发布。
