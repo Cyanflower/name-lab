@@ -1,0 +1,14 @@
+# Python bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Node / local deps / runtime
+node_modules/
+/data/
+.env
+*.local
+
+# OS / Editor
+.DS_Store
+Thumbs.db

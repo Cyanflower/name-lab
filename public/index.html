@@ -1,0 +1,774 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="ink">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Name Lab · 古代名讳规则工坊</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2373271e'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='%23ffdad4' font-family='serif' font-weight='700' font-size='38'%3E%E5%90%8D%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="seal" aria-hidden="true">名</span>
+    <div class="brand-text">
+      <strong>Name Lab</strong>
+      <span class="sub">古代名讳规则工坊</span>
+    </div>
+  </div>
+
+  <!-- 顶栏核心：世界观总控作用域 -->
+  <div class="worldview-bar">
+    <svg class="ic wv-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8"/><path d="M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
+    <select id="sel-worldview" class="wv-select" aria-label="选择当前世界观"></select>
+    <button id="btn-new-worldview" class="btn-chip" title="新建世界观">＋ 新建</button>
+  </div>
+
+  <!-- 工作模式切换：个人起名 vs 家族谱系 -->
+  <div id="mode-tabs" class="seg-tabs mode-tabs" role="tablist" aria-label="工作模式切换">
+    <button type="button" data-wmode="personal" class="active">
+      <svg class="ic-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></svg>
+      <span>个人起名</span>
+    </button>
+    <button type="button" data-wmode="family">
+      <svg class="ic-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M12 7.5V12m0 0H6v3.5m6-3.5h6v3.5"/></svg>
+      <span>家族谱系</span>
+    </button>
+  </div>
+
+  <div class="top-actions">
+    <button id="btn-custom-entry" class="btn btn-sm">
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+      <span>自定义词条</span>
+    </button>
+    <button id="btn-io" class="btn btn-sm">
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      <span>导入/导出</span>
+    </button>
+    <button id="btn-theme" class="btn btn-tonal btn-sm" title="切换 墨夜 / 宣纸 主题">宣纸</button>
+  </div>
+</header>
+
+<main id="app" class="workspace">
+  <!-- 左栏：全局上下文（世界观描述 + 书签式时代切换 + 选字筛选条件） -->
+  <aside class="panel left-panel">
+    <!-- 1. 世界观描述卡片 -->
+    <section id="card-worldview" class="card wv-desc-card">
+      <div class="card-head">
+        <strong id="wv-card-title">世界观设定</strong>
+        <div class="toolbar-btns">
+          <span id="wv-save-hint" class="muted"></span>
+          <button id="btn-edit-wv" class="btn-text-sm" hidden>编辑</button>
+        </div>
+      </div>
+
+      <div id="wv-bound-body">
+        <div class="form-row no-top">
+          <label>世界观描述（自动保存）
+            <textarea id="wv-inline-desc" rows="3" placeholder="记录朝代格局、地理势力、命名风俗或背景梗概…"></textarea>
+          </label>
+        </div>
+        <div class="form-row">
+          <label>全域避讳字（如皇室/圣讳）
+            <input id="wv-inline-taboo" type="text" placeholder="如：玄渊（全设定自动避讳）">
+          </label>
+        </div>
+      </div>
+
+      <div id="wv-free-body" hidden>
+        <p class="muted" style="margin:0 0 8px;">当前为<strong>自由散名模式</strong>（未绑定世界观），可随意切换历代体例起名，或随时新建世界观集中管理宗族谱系。</p>
+        <button id="btn-free-new-wv" class="btn btn-tonal btn-sm">＋ 新建一个世界观</button>
+      </div>
+    </section>
+
+    <!-- 2. 时代体例标签页 -->
+    <section class="era-deck" aria-label="时代体例标签页">
+      <div id="era-bookmarks" class="era-tabs" role="tablist" aria-label="时代体例切换"></div>
+
+      <div class="era-tab-body" role="tabpanel">
+        <div class="era-body-head">
+          <div class="era-title-group">
+            <span class="era-kicker">时代体例</span>
+            <strong id="era-active-name">西周春秋</strong>
+          </div>
+          <span id="era-badge" class="badge badge-primary">上古</span>
+        </div>
+
+        <div id="era-mismatch-bar" class="era-mismatch-bar" hidden>
+          <span class="muted">当前为临时跨时代浏览</span>
+          <button id="btn-set-wv-era" type="button" class="btn-text-sm">设为世界观主时代</button>
+        </div>
+
+        <p id="era-summary" class="muted rule-summary-text"></p>
+      </div>
+    </section>
+
+    <!-- 3. 选字筛选条件（家族模式下可折叠，个人模式下默认展开） -->
+    <section id="card-filters" class="card filter-card">
+      <div class="card-head">
+        <strong>选字筛选条件</strong>
+        <div class="toolbar-btns">
+          <button id="btn-reset-filters" class="btn-text-sm">重置</button>
+          <button id="btn-toggle-filters" class="btn-text-sm">收起</button>
+        </div>
+      </div>
+
+      <div id="filter-card-body">
+        <div class="filter-grid">
+          <label>性别倾向
+            <select id="flt-gender">
+              <option value="all">不限</option>
+              <option value="男">偏男</option>
+              <option value="女">偏女</option>
+              <option value="通">男女皆宜</option>
+            </select>
+          </label>
+          <label>时代氛围
+            <select id="flt-era">
+              <option value="all">不限</option>
+              <option value="上古">上古先秦</option>
+              <option value="汉魏">秦汉魏晋</option>
+              <option value="唐宋">唐宋</option>
+              <option value="明清">明清</option>
+              <option value="架空">古风架空</option>
+            </select>
+          </label>
+          <label>五行属性
+            <select id="flt-wuxing">
+              <option value="">不限</option>
+              <option value="金">金</option>
+              <option value="木">木</option>
+              <option value="水">水</option>
+              <option value="火">火</option>
+              <option value="土">土</option>
+            </select>
+          </label>
+          <label>平仄 / 声调
+            <select id="flt-pingze">
+              <option value="">不限平仄</option>
+              <option value="平">平声（一二声）</option>
+              <option value="仄">仄声（三四声）</option>
+            </select>
+          </label>
+          <label>意象大类
+            <select id="flt-imagery">
+              <option value="">全部意象</option>
+              <option value="天文">天文</option>
+              <option value="山川">山川</option>
+              <option value="草木">草木</option>
+              <option value="金石">金石</option>
+              <option value="礼乐">礼乐</option>
+              <option value="德行">德行</option>
+              <option value="兵戈">兵戈</option>
+              <option value="气象">气象</option>
+              <option value="器物">器物</option>
+              <option value="雅辞">雅辞</option>
+            </select>
+          </label>
+          <label>气质风格
+            <select id="flt-style">
+              <option value="">全部气质</option>
+              <option value="古朴">古朴</option>
+              <option value="清雅">清雅</option>
+              <option value="风骨">风骨</option>
+              <option value="端方">端方</option>
+              <option value="温婉">温婉</option>
+              <option value="刚烈">刚烈</option>
+              <option value="隐逸">隐逸</option>
+              <option value="贵气">贵气</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="form-row">
+          <label>指定偏旁部首（或选常用部首）
+            <div class="input-with-select">
+              <input id="flt-radical" type="text" maxlength="2" placeholder="王/氵/艹">
+              <select id="flt-radical-pick">
+                <option value="">快捷部首…</option>
+              </select>
+            </div>
+          </label>
+        </div>
+
+        <div class="form-row two-col">
+          <label>生僻度上限
+            <select id="flt-rarity">
+              <option value="3">不限（含古僻）</option>
+              <option value="2" selected>雅致（常用+文雅）</option>
+              <option value="1">常用易读</option>
+            </select>
+          </label>
+          <label>字辈位置
+            <select id="sel-zibei-pos" title="仅在含字辈槽位时生效">
+              <option value="before">字辈在前</option>
+              <option value="after">字辈在后</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="form-row">
+          <label>临时额外避讳字（自动叠加世界观与宗族祖讳）
+            <input id="flt-taboo" type="text" placeholder="输入需额外避讳的汉字">
+          </label>
+        </div>
+      </div>
+    </section>
+  </aside>
+
+  <!-- 中栏：随「个人起名 / 家族谱系」双模式切换 -->
+  <section class="panel center-panel">
+    <!-- 【模式 A：个人起名工作台】 -->
+    <div id="center-personal" class="mode-view">
+      <!-- 从族谱树带着上下文跳过来时显示的任务横幅 -->
+      <div id="personal-task-banner" class="task-banner" hidden>
+        <div class="task-banner-text">
+          <span class="badge badge-primary" id="task-banner-badge">族谱联动</span>
+          <span id="task-banner-msg"></span>
+        </div>
+        <button id="btn-cancel-task" type="button" class="btn-chip">取消并返回族谱</button>
+      </div>
+
+      <div class="slot-strip-wrap">
+        <div class="slot-strip-head">
+          <div class="char-attr-ctls">
+            <div class="char-gender-ctl">
+              <span class="muted">人物性别</span>
+              <div id="char-gender-seg" class="seg-tabs seg-tabs-sm" role="group" aria-label="人物性别">
+                <button type="button" data-cgender="男" class="active">男</button>
+                <button type="button" data-cgender="女">女</button>
+              </div>
+            </div>
+            <label class="char-age-ctl">
+              <span class="muted">年龄</span>
+              <input id="input-char-age" type="text" maxlength="16" placeholder="如 20 / 弱冠">
+            </label>
+          </div>
+          <span id="slot-ritual-hint" class="slot-ritual-hint muted"></span>
+        </div>
+        <div id="slot-strip" class="slot-strip"></div>
+        <div class="slot-toolbar">
+          <div class="slot-toolbar-left">
+            <button id="btn-swap-ming" class="btn-chip" title="交换名首字与次字">⇄ 换序</button>
+            <button id="btn-clear-unlocked" class="btn-chip">清空未锁定</button>
+            <button id="btn-sample-fit" class="btn-chip" title="按当前筛选约束试搭未锁定槽位">试搭未锁槽位</button>
+          </div>
+          <div class="slot-toolbar-right">
+            <button id="btn-add-basket" class="btn btn-primary btn-sm">
+              <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+              <span>加入草稿篮</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="picker-shell">
+        <div class="picker-header">
+          <div class="picker-title-row">
+            <strong id="picker-title">当前槽位：名·首字</strong>
+            <span id="picker-count" class="muted tabular"></span>
+          </div>
+          <div class="picker-controls">
+            <div class="search-field">
+              <svg class="ic search-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+              <input id="picker-search" type="search" placeholder="搜索汉字、拼音、释义、郡望或典故…">
+            </div>
+            <div id="picker-mode-tabs" class="seg-tabs" hidden>
+              <button data-mode="pool" class="active">字池挑选</button>
+              <button data-mode="classics">古籍名句挑字</button>
+            </div>
+            <div id="surname-type-tabs" class="seg-tabs" hidden>
+              <button data-stype="all" class="active">全部</button>
+              <button data-stype="single">单姓</button>
+              <button data-stype="compound">复姓</button>
+              <button data-stype="ancient">古姓</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="zi-affix-bar" class="zi-affix-bar" hidden>
+          <div class="affix-row">
+            <span class="affix-lbl">取字前缀</span>
+            <div id="zi-prefix-pills" class="pills"></div>
+          </div>
+          <div class="affix-row">
+            <span class="affix-lbl">后缀</span>
+            <div id="zi-suffix-pills" class="pills"></div>
+          </div>
+        </div>
+
+        <div id="classics-filter-bar" class="classics-filter-bar" hidden>
+          <label>典籍
+            <select id="sel-classic-book">
+              <option value="all">全部典籍</option>
+              <option value="诗经">《诗经》</option>
+              <option value="楚辞">《楚辞》</option>
+              <option value="论语">《论语》</option>
+              <option value="大学">《大学》</option>
+              <option value="中庸">《中庸》</option>
+              <option value="孟子">《孟子》</option>
+              <option value="千字文">《千字文》</option>
+              <option value="唐诗">《唐诗三百首》</option>
+            </select>
+          </label>
+          <span class="muted">点击诗句中任意汉字即可直接填入当前槽位</span>
+        </div>
+
+        <div id="picker-body" class="picker-body"></div>
+
+        <div id="char-inspector" class="char-inspector">
+          <div class="inspector-empty muted">点击或悬停任意候选汉字，在此查看完整释义、音韵平仄与先秦古籍出处。</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 【模式 B：家族谱系树工作区】 -->
+    <div id="center-family" class="mode-view" hidden>
+      <div class="family-tree-shell">
+        <div class="family-tree-header">
+          <div class="family-head-info">
+            <div class="family-title-line">
+              <strong id="family-tree-title">请选择或新建一个宗族</strong>
+              <span id="family-tree-stats" class="badge">0 代 · 0 人</span>
+            </div>
+            <div id="family-tree-meta" class="muted"></div>
+          </div>
+          <div class="family-head-actions">
+            <div id="family-view-tabs" class="seg-tabs seg-tabs-sm" role="group" aria-label="族谱显示方式">
+              <button type="button" data-fview="list" class="active">列表</button>
+              <button type="button" data-fview="tree_tb">竖向树</button>
+              <button type="button" data-fview="tree_lr">横向树</button>
+            </div>
+            <button id="btn-tree-add-root-pick" type="button" class="btn btn-primary btn-sm">＋ 选字添人物</button>
+            <button id="btn-tree-add-root-ph" type="button" class="btn btn-tonal btn-sm">＋ 快速占位</button>
+            <button id="btn-tree-export-md" type="button" class="btn btn-sm">复制全谱 MD</button>
+          </div>
+        </div>
+
+        <!-- 代次与字辈/五行快捷横条 -->
+        <div id="family-gen-ribbon" class="family-gen-ribbon" hidden></div>
+
+        <!-- 节点树缩放与选中操作栏（竖向树/横向树视图显示） -->
+        <div id="tree-view-toolbar" class="tree-view-toolbar" hidden>
+          <div id="tree-selection-actions" class="toolbar-btns">
+            <span class="muted">拖拽空白处平移 · 点击人物或配偶节点编辑</span>
+          </div>
+          <div class="toolbar-btns">
+            <button id="btn-zoom-out" type="button" class="btn-chip" title="缩小">－</button>
+            <span id="tree-zoom-pct" class="badge tabular">100%</span>
+            <button id="btn-zoom-in" type="button" class="btn-chip" title="放大">＋</button>
+            <button id="btn-zoom-reset" type="button" class="btn-chip">1:1 重置</button>
+          </div>
+        </div>
+
+        <!-- 交互式可编辑族谱树主体 -->
+        <div id="family-tree-canvas" class="family-tree-canvas"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 右栏：随「个人起名 / 家族谱系」双模式切换 -->
+  <aside class="panel right-panel">
+    <!-- 【模式 A：个人角色名片与存入】 -->
+    <div id="right-personal" class="mode-view-col">
+      <section class="card preview-card">
+        <div class="preview-hero">
+          <div class="preview-top">
+            <div>
+              <div class="preview-name-row">
+                <div id="preview-name" class="preview-name">待选取</div>
+                <button id="btn-preview-gender" type="button" class="badge badge-gender" title="点击切换人物性别">男</button>
+                <span id="preview-age" class="badge" hidden></span>
+              </div>
+              <div id="preview-formal" class="preview-formal muted"></div>
+            </div>
+            <div class="preview-prosody">
+              <span id="preview-pinyin" class="mono"></span>
+              <span id="preview-pz" class="badge badge-primary tabular"></span>
+            </div>
+          </div>
+        </div>
+
+        <div id="preview-forms" class="preview-forms"></div>
+        <div id="preview-diagnostics" class="preview-diagnostics"></div>
+
+        <div class="form-row">
+          <label>命名考据 / 由来草稿
+            <textarea id="input-origin-note" rows="3" placeholder="点击「取字」候选或古籍名句时自动填入，也可自行补充角色背景…"></textarea>
+          </label>
+        </div>
+
+        <div class="form-row">
+          <label>归属宗族（本世界观）
+            <select id="sel-clan"></select>
+          </label>
+        </div>
+
+        <div id="clan-rule-box" class="clan-rule-box" hidden></div>
+
+        <div class="form-row three-col">
+          <label>归属代次
+            <input id="input-gen" type="number" min="1" max="99" value="1">
+          </label>
+          <label>父/母节点
+            <select id="sel-parent-char">
+              <option value="">（始祖/无）</option>
+            </select>
+          </label>
+          <label>角色备注
+            <input id="input-char-notes" type="text" placeholder="次子、武将">
+          </label>
+        </div>
+
+        <div class="preview-actions">
+          <button id="btn-save-roster" class="btn btn-primary">存入家族名录</button>
+          <button id="btn-copy-md" class="btn btn-tonal btn-sm">MD</button>
+          <button id="btn-copy-txt" class="btn btn-tonal btn-sm">文本</button>
+          <button id="btn-copy-json" class="btn btn-tonal btn-sm">JSON</button>
+        </div>
+      </section>
+
+      <section class="card archive-card">
+        <div class="archive-tabs">
+          <button data-atab="basket" class="active">同辈草稿篮 (<span id="basket-count">0</span>)</button>
+          <button data-atab="roster">本族已存 (<span id="roster-count">0</span>)</button>
+        </div>
+
+        <div id="pane-basket" class="archive-pane">
+          <div class="pane-toolbar">
+            <span class="muted">连续挑选同辈并列对比</span>
+            <div class="toolbar-btns">
+              <button id="btn-basket-save-all" class="btn-chip">全部存入</button>
+              <button id="btn-basket-copy-all" class="btn-chip">复制 MD</button>
+              <button id="btn-basket-clear" class="btn-chip">清空</button>
+            </div>
+          </div>
+          <div id="basket-list" class="basket-list"></div>
+        </div>
+
+        <div id="pane-roster" class="archive-pane" hidden>
+          <div class="pane-toolbar">
+            <input id="roster-filter" type="search" placeholder="速查本族/本世界人物…">
+            <button id="btn-jump-family" type="button" class="btn-chip">进族谱树 →</button>
+          </div>
+          <div id="roster-list" class="roster-list"></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- 【模式 B：家族管理、切换与原地规则编辑面板】 -->
+    <div id="right-family" class="mode-view-col" hidden>
+      <!-- 1. 本世界观宗族切换列表 -->
+      <section class="card">
+        <div class="card-head">
+          <strong id="family-list-heading">本世界观宗族</strong>
+          <button id="btn-family-new-clan" type="button" class="btn-chip">＋ 新建宗族</button>
+        </div>
+        <div id="family-clan-list" class="clan-switcher-list"></div>
+      </section>
+
+      <!-- 2. 选中树节点时的快捷人物编辑卡 -->
+      <section id="family-char-editor" class="card char-quick-card" hidden>
+        <div class="card-head">
+          <strong>选中人物编辑</strong>
+          <div class="toolbar-btns">
+            <button id="btn-qchar-open-personal" type="button" class="btn btn-primary btn-sm">去选字/配字</button>
+            <button id="btn-qchar-close" type="button" class="btn-text-sm">关闭</button>
+          </div>
+        </div>
+        <div id="qc-origin-banner" class="qc-origin-banner" hidden>
+          <span id="qc-origin-text" class="muted"></span>
+          <button id="btn-qc-jump-clan" type="button" class="btn-text-sm" hidden>前往所属宗族 →</button>
+        </div>
+        <form id="form-qchar" class="modal-form">
+          <input type="hidden" id="qc-id">
+          <div class="three-col-name">
+            <label>显示名 <input id="qc-name" required></label>
+            <label>性别
+              <select id="qc-gender">
+                <option value="男">男</option>
+                <option value="女">女</option>
+              </select>
+            </label>
+            <label>年龄 <input id="qc-age" type="text" maxlength="16" placeholder="20 / 弱冠"></label>
+          </div>
+          <div class="two-col-wide">
+            <label>所属宗族（可为独立配偶后续归宗）
+              <select id="qc-clan"></select>
+            </label>
+            <label>归属代次 <input id="qc-gen" type="number" min="1" max="99"></label>
+          </div>
+          <div class="two-col">
+            <label>父/母节点 <select id="qc-parent"></select></label>
+            <label>另一亲代（配偶） <select id="qc-coparent"></select></label>
+          </div>
+          <label>身份 / 备注 <input id="qc-notes" placeholder="如：嫡长子、正室、早卒"></label>
+          <label>考据 / 由来 <textarea id="qc-origin" rows="2"></textarea></label>
+
+          <div class="qc-spouses-block">
+            <div class="qc-spouses-head">
+              <span>配偶 / 夫妻关联</span>
+              <button id="btn-qchar-add-spouse" type="button" class="btn-chip">＋ 配偶</button>
+            </div>
+            <div id="qc-spouses-list" class="qc-spouses-list"></div>
+          </div>
+
+          <div class="modal-form-actions">
+            <button type="submit" class="btn btn-tonal btn-sm">保存人物改动</button>
+            <button id="btn-qchar-add-child" type="button" class="btn-chip">＋ 选字添子女</button>
+            <button id="btn-qchar-del" type="button" class="btn btn-danger btn-sm">删除</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- 3. 当前宗族规则原地编辑器 -->
+      <section class="card">
+        <div class="card-head">
+          <strong id="clan-editor-heading">当前宗族规则设定</strong>
+          <button id="btn-family-del-clan" type="button" class="btn-text-sm danger-text" hidden>删除宗族</button>
+        </div>
+        <form id="form-family-clan" class="modal-form">
+          <input type="hidden" id="fc-id">
+          <label>宗族 / 门派名称 <input id="fc-name" required placeholder="如：姬姓晋氏 / 姑苏沈氏"></label>
+          <div class="two-col">
+            <label>固定姓 / 古姓 <input id="fc-xing" placeholder="如：姬 / 沈"></label>
+            <label>固定氏（先秦填） <input id="fc-shi" placeholder="如：晋 / 范"></label>
+          </div>
+          <div class="two-col-wide">
+            <label>显性字辈诗（标点或空格分隔）
+              <input id="fc-zibei" placeholder="如：文景承明德，清修绍远猷">
+            </label>
+            <label>字辈位置
+              <select id="fc-zibei-pos">
+                <option value="before">字辈在前</option>
+                <option value="after">字辈在后</option>
+              </select>
+            </label>
+          </div>
+          <div id="fc-zibei-preview" class="zibei-seq" hidden></div>
+          <div class="two-col">
+            <label>隐性辈分规则
+              <select id="fc-implicit-type">
+                <option value="none">无隐性约束</option>
+                <option value="radical">同偏旁部首（如王/氵）</option>
+                <option value="wuxing_cycle">五行相生轮转（木→火→土→金→水）</option>
+              </select>
+            </label>
+            <label>偏旁 / 起始五行
+              <input id="fc-implicit-val" placeholder="如：王 或 木">
+            </label>
+          </div>
+          <label>本族祖讳（自动叠加避讳） <input id="fc-taboo" placeholder="输入需避讳的先祖名讳"></label>
+          <label>家训 / 宗族备注 <textarea id="fc-notes" rows="2" placeholder="记录郡望、分支迁徙、礼制说明…"></textarea></label>
+          <div class="modal-form-actions">
+            <button type="submit" class="btn btn-primary btn-sm">保存宗族规则</button>
+          </div>
+        </form>
+      </section>
+    </div>
+  </aside>
+</main>
+
+<!-- 弹窗 1：新建 / 编辑世界观 -->
+<dialog id="dlg-wv" class="modal modal-sm">
+  <div class="modal-head">
+    <strong id="dlg-wv-title">新建世界观</strong>
+    <button class="btn-icon-close" data-close aria-label="关闭">✕</button>
+  </div>
+  <div class="modal-body">
+    <form id="form-wv" class="modal-form">
+      <input type="hidden" id="wv-id">
+      <label>世界观名称 <input id="wv-name" required placeholder="如：大靖皇朝 / 春秋列国 / 云梦修仙界"></label>
+      <label>主时代体例（一世界观对应一套主礼制）
+        <select id="wv-era">
+          <option value="zhou">西周春秋（姓氏分离 · 含男女礼制）</option>
+          <option value="shang">夏商日名（前辞+天干 · 妇名）</option>
+          <option value="han_wei">秦汉魏晋（单名风尚 · 郡望）</option>
+          <option value="tang_qing" selected>唐宋明清（宗族字辈 · 偏旁/五行）</option>
+          <option value="custom_ancient">古风架空（自由工坊）</option>
+        </select>
+      </label>
+      <label>全域避讳字（如皇室/圣讳） <input id="wv-taboo" placeholder="如：玄渊"></label>
+      <label>世界观背景描述 <textarea id="wv-desc" rows="3" placeholder="可随时在主界面左上角直接修改"></textarea></label>
+      <div class="modal-form-actions">
+        <button type="submit" class="btn btn-primary btn-sm">保存世界观</button>
+        <button type="button" id="btn-del-wv" class="btn btn-danger btn-sm" hidden>删除此世界观</button>
+      </div>
+    </form>
+  </div>
+</dialog>
+
+<!-- 弹窗 2：自定义词条（架空姓氏/古姓/生僻字） -->
+<dialog id="dlg-custom" class="modal">
+  <div class="modal-head">
+    <strong>自定义词条库（存本地浏览器）</strong>
+    <button class="btn-icon-close" data-close aria-label="关闭">✕</button>
+  </div>
+  <div class="modal-body two-pane-modal">
+    <div class="modal-col">
+      <form id="form-custom-char" class="modal-form">
+        <strong>新增/覆写起名用字</strong>
+        <div class="two-col">
+          <label>汉字（单字） <input id="cc-char" maxlength="1" required></label>
+          <label>拼音（带声调） <input id="cc-pinyin" placeholder="如：yǎn" required></label>
+        </div>
+        <div class="three-col">
+          <label>声调
+            <select id="cc-tone">
+              <option value="1">1 阴平</option>
+              <option value="2">2 阳平</option>
+              <option value="3">3 上声</option>
+              <option value="4">4 去声</option>
+            </select>
+          </label>
+          <label>五行
+            <select id="cc-wx">
+              <option value="金">金</option>
+              <option value="木">木</option>
+              <option value="水">水</option>
+              <option value="火">火</option>
+              <option value="土">土</option>
+            </select>
+          </label>
+          <label>部首 <input id="cc-rad" maxlength="2" placeholder="如：氵"></label>
+        </div>
+        <div class="two-col">
+          <label>性别倾向
+            <select id="cc-gen">
+              <option value="通">通用</option>
+              <option value="男">偏男</option>
+              <option value="女">偏女</option>
+            </select>
+          </label>
+          <label>语义簇（逗号分隔） <input id="cc-clusters" placeholder="如：明朗,天文"></label>
+        </div>
+        <label>释义 <input id="cc-gloss" required placeholder="简明字义与典故"></label>
+        <button type="submit" class="btn btn-primary btn-sm">加入词库</button>
+      </form>
+
+      <hr class="sep">
+
+      <form id="form-custom-surname" class="modal-form">
+        <strong>新增架空姓氏 / 古姓 / 氏族</strong>
+        <div class="three-col">
+          <label>类型
+            <select id="cs-kind">
+              <option value="surname">常用姓/复姓</option>
+              <option value="xing">上古姓</option>
+              <option value="shi">先秦氏</option>
+            </select>
+          </label>
+          <label>名称 <input id="cs-name" required placeholder="如：苍舒 / 妫"></label>
+          <label>拼音 <input id="cs-pinyin" placeholder="如：cāngshū"></label>
+        </div>
+        <label>关联古姓或郡望/说明 <input id="cs-note" placeholder="如：姬（所属古姓）或 封地/郡望说明"></label>
+        <button type="submit" class="btn btn-primary btn-sm">加入姓氏库</button>
+      </form>
+    </div>
+
+    <div class="modal-col">
+      <div class="col-head"><strong>已添加的自定义词条</strong></div>
+      <div id="custom-entry-list" class="modal-list"></div>
+    </div>
+  </div>
+</dialog>
+
+<!-- 弹窗 3：JSON 导入导出备份 -->
+<dialog id="dlg-io" class="modal modal-sm">
+  <div class="modal-head">
+    <strong>设定集导入 / 导出（JSON 备份）</strong>
+    <button class="btn-icon-close" data-close aria-label="关闭">✕</button>
+  </div>
+  <div class="modal-body">
+    <p class="muted">全部设定集、宗族字辈与角色名录储存在当前浏览器的 IndexedDB 中。若需跨设备迁移或长期归档，可随时导出为 JSON 文件。</p>
+    <div class="io-actions">
+      <button id="btn-export-json" class="btn btn-primary">导出完整设定集 (.json)</button>
+    </div>
+    <hr class="sep">
+    <div class="form-row">
+      <label>从备份 JSON 文件恢复
+        <input id="file-import-json" type="file" accept=".json,application/json">
+      </label>
+    </div>
+    <div class="form-row">
+      <label>导入方式
+        <select id="sel-import-mode">
+          <option value="merge">合并导入（保留现有，按 ID 更新）</option>
+          <option value="replace">覆盖替换（清空当前浏览器数据）</option>
+        </select>
+      </label>
+    </div>
+  </div>
+</dialog>
+
+<!-- 弹窗 4：添加独立配偶 / 引用同世界观已有角色为配偶 -->
+<dialog id="dlg-spouse" class="modal modal-sm">
+  <div class="modal-head">
+    <strong id="dlg-spouse-title">添加 / 关联配偶</strong>
+    <button class="btn-icon-close" data-close aria-label="关闭">✕</button>
+  </div>
+  <div class="modal-body">
+    <div id="sp-mode-tabs" class="archive-tabs">
+      <button type="button" data-sptab="standalone" class="active">新增独立配偶</button>
+      <button type="button" data-sptab="existing">引用同世界观已有角色</button>
+    </div>
+
+    <div id="sp-pane-standalone">
+      <p class="muted" style="margin:0 0 10px;">直接为当前人物添一位独立配偶（暂不归属特定宗族，稍后若新建其母族/娘家可随时引用回去）。</p>
+      <form id="form-sp-standalone" class="modal-form">
+        <div class="three-col-name">
+          <label>配偶姓名 <input id="sp-name" required placeholder="如：林清婉 / 齐姜"></label>
+          <label>性别
+            <select id="sp-gender">
+              <option value="女">女</option>
+              <option value="男">男</option>
+            </select>
+          </label>
+          <label>年龄 <input id="sp-age" type="text" maxlength="16" placeholder="选填"></label>
+        </div>
+        <div class="two-col">
+          <label>关系称谓
+            <select id="sp-role">
+              <option value="正室">正室</option>
+              <option value="配偶">配偶</option>
+              <option value="继室">继室</option>
+              <option value="侧室">侧室</option>
+              <option value="夫君">夫君</option>
+              <option value="道侣">道侣</option>
+            </select>
+          </label>
+          <label>备注 <input id="sp-note" placeholder="如：齐侯之女、早岁定亲"></label>
+        </div>
+        <div class="modal-form-actions">
+          <button type="submit" class="btn btn-primary btn-sm">添为独立配偶</button>
+          <button id="btn-sp-open-personal" type="button" class="btn btn-tonal btn-sm">去个人工坊选字起名</button>
+        </div>
+      </form>
+    </div>
+
+    <div id="sp-pane-existing" hidden>
+      <div class="two-col-wide" style="margin-bottom:10px;">
+        <label>检索同世界观角色（含他族与待归族散人）
+          <input id="sp-pick-search" type="search" placeholder="输入姓名或宗族名…">
+        </label>
+        <label>关系称谓
+          <select id="sp-pick-role">
+            <option value="正室">正室</option>
+            <option value="配偶" selected>配偶</option>
+            <option value="继室">继室</option>
+            <option value="侧室">侧室</option>
+            <option value="夫君">夫君</option>
+            <option value="道侣">道侣</option>
+          </select>
+        </label>
+      </div>
+      <div id="sp-pick-list" class="modal-list" style="max-height:260px;"></div>
+    </div>
+  </div>
+</dialog>
+
+<div id="toast" class="toast" hidden></div>
+
+<script type="module" src="./app.js"></script>
+</body>
+</html>
